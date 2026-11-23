@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Itivas brand tokens — same values as the Itivas website. */
+:root {
+  --background: #fbf9f6;
+  --foreground: #0d0d0f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-outfit-sans);
+  --font-display: var(--font-mories);
+
+  --color-primary: #122a45;
+  --color-accent: #d57e58;
+  --color-wood: #fbf9f6;
+
+  --color-copperfield-50: #fcf5f0;
+  --color-copperfield-100: #f7e8dd;
+  --color-copperfield-200: #eeceba;
+  --color-copperfield-300: #e3ad8e;
+  --color-copperfield-400: #d57e58;
+  --color-copperfield-500: #ce6641;
+  --color-copperfield-600: #c05136;
+  --color-copperfield-700: #a03f2e;
+  --color-copperfield-800: #80352c;
+  --color-copperfield-900: #682d26;
+  --color-copperfield-950: #381512;
+
+  /* Package tier chips (muted, to sit inside the brand palette) */
+  --color-tier-gold: #b8913a;
+  --color-tier-diamond: #4a7fa8;
+  --color-tier-platinum: #5d6b82;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}

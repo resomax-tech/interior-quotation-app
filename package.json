@@ -1,0 +1,38 @@
+{
+  "name": "itivas-quotation-studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "node --import ./scripts/register-ts.mjs --test scripts/placement.test.ts scripts/users.test.ts scripts/quotes.test.ts scripts/cloudinary.test.ts scripts/limits.test.ts scripts/share.test.ts scripts/settings.test.ts scripts/claudecode.test.ts scripts/calc.test.ts scripts/pdfLayout.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.9.0",
+    "@hookform/resolvers": "^5.9.1",
+    "@sparticuz/chromium": "^153.0.0",
+    "framer-motion": "^13.1.1",
+    "mongodb": "7.9.0",
+    "next": "16.3.1",
+    "next-auth": "5.0.0-beta.32",
+    "pdfjs-dist": "^6.5.438",
+    "puppeteer-core": "^25.18.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-hook-form": "^7.86.0",
+    "react-icons": "^5.7.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 106" role="img" aria-label="Your company">
+  <rect x="2" y="9" width="88" height="88" rx="20" fill="#1c3f94"/>
+  <path d="M22 62 L46 34 L70 62" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="36" y="58" width="20" height="22" rx="3" fill="#ffffff"/>
+  <text x="108" y="52" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="700" letter-spacing="2" fill="#1c3f94">YOUR COMPANY</text>
+  <text x="110" y="78" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4" fill="#6b7280">INTERIORS &amp; EXTERIORS</text>
+</svg>
