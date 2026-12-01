@@ -7,7 +7,7 @@ import { getUser } from "@/lib/session";
 import Logo from "@/components/Logo";
 
 export const metadata: Metadata = {
-  title: "Settings · Quotation Studio",
+  title: "Settings · Interior Quotation App",
 };
 export const dynamic = "force-dynamic";
 

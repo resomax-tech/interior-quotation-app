@@ -201,20 +201,12 @@ export default function SettingsAdmin() {
               Remove the logo
             </button>
           )}
-          {s.logoUrl !== "default" && (
-            <button
-              className="btn btn-ghost"
-              onClick={() => setS({ ...s, logoUrl: "default" })}
-            >
-              Use the default logo
-            </button>
-          )}
-          {s.logoUrl !== "" && (
+          {s.logoUrl !== "" && s.logoUrl !== "default" && (
             <button
               className="btn btn-ghost"
               onClick={() => setS({ ...s, logoUrl: "" })}
             >
-              Use the standard logo
+              Use the default logo
             </button>
           )}
         </div>

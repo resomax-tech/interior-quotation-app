@@ -7,7 +7,7 @@ import { logoSrc } from "@/lib/company";
 import { getSettings } from "@/lib/settings";
 
 export const metadata: Metadata = {
-  title: "Sign in · Quotation Studio",
+  title: "Sign in · Interior Quotation App",
 };
 
 const MESSAGES: Record<string, string> = {

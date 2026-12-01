@@ -7,7 +7,7 @@ import { defaultAiDailyLimit } from "@/lib/auth-config";
 import { getUser } from "@/lib/session";
 import Logo from "@/components/Logo";
 
-export const metadata: Metadata = { title: "Staff · Quotation Studio" };
+export const metadata: Metadata = { title: "Staff · Interior Quotation App" };
 export const dynamic = "force-dynamic";
 
 export default async function StaffPage() {

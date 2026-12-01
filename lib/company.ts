@@ -25,9 +25,11 @@ export const defaultCompany = (): Company => ({
   web: "www.itivas.com",
 });
 
-/** The picture to show for a saved logo setting: "" is the standard logo (public/logo.png), "default" a neutral placeholder, otherwise the saved link or picture. */
-export const logoSrc = (v: string) =>
-  v === "default" ? "/default-logo.svg" : v || "/logo.png";
+/**
+ * The picture to show for a saved logo setting: "" (and the older value "default") is the app's own default logo (public/logo.svg),
+ * otherwise the saved link or picture. Only this logo changes on the Settings page; the browser-tab icon (app/icon.svg, app/favicon.ico) is fixed.
+ */
+export const logoSrc = (v: string) => (!v || v === "default" ? "/logo.svg" : v);
 
 const line = (max: number) => z.string().trim().max(max);
 export const CompanyZ = z.object({

@@ -17,6 +17,7 @@ import {
   useSync,
 } from "@/lib/store";
 import type { Quote } from "@/lib/types";
+import Logo from "./Logo";
 import UserBadge from "./UserBadge";
 
 const blank = (q: Quote) =>
@@ -217,11 +218,12 @@ export default function StartScreen() {
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
-      <div className="mb-6 flex items-start justify-end gap-3">
+      <div className="mb-6 flex items-start justify-between gap-3">
+        <Logo className="h-10 w-auto" />
         <UserBadge />
       </div>
       <h1 className="text-3xl font-semibold leading-tight text-navy sm:text-4xl">
-        Quotation Studio
+        Interior Quotation App
       </h1>
       <p className="mt-3 text-lg text-grey">
         Choose a package, place its units in every room, and send a quotation in
