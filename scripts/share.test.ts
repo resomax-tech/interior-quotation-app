@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { greeting, pdfName, waLink } from "../lib/share";
+import { greeting, pdfName, quoteNo, waLink } from "../lib/share";
 import { blankQuote } from "../lib/samples";
 
 test("phone numbers become WhatsApp links the way people write them", () => {
@@ -42,12 +42,27 @@ test("the PDF is named with company, client, date and quotation number", () => {
   const q = blankQuote();
   q.client.name = "Mr. Rao & Sons";
   q.date = "2026-11-18";
-  q.ref = "ITV-2026-0001";
+  q.ref = "ITV-261118-K7M4";
   q.rev = "B";
   assert.equal(
     pdfName(q),
-    "Itivas-Interiors_Mr-Rao-Sons_2026-11-18_ITV-2026-0001-RevB.pdf",
+    "Itivas-Interiors_Mr-Rao-Sons_2026-11-18_ITV-261118-K7M4.pdf",
+  );
+  q.showHistory = true;
+  assert.equal(
+    pdfName(q),
+    "Itivas-Interiors_Mr-Rao-Sons_2026-11-18_ITV-261118-K7M4-RevB.pdf",
   );
   q.client.name = "";
   assert.match(pdfName(q), /^Itivas-Interiors_Client_2026-11-18_/);
+});
+
+test("the client sees the revision letter only when revisions are shown to them", () => {
+  const q = { ref: "ITV-261118-K7M4", rev: "B" };
+  assert.equal(quoteNo(q), "ITV-261118-K7M4");
+  assert.equal(quoteNo({ ...q, showHistory: false }), "ITV-261118-K7M4");
+  assert.equal(
+    quoteNo({ ...q, showHistory: true }),
+    "ITV-261118-K7M4 (Rev B)",
+  );
 });

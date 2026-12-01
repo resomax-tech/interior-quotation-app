@@ -4,16 +4,16 @@ Do these in order on the real services. Tick each one. Setup steps are in SETUP.
 
 ## A. Before the first test
 - [ ] MongoDB Atlas cluster created, `MONGODB_URI` set in Vercel.
-- [ ] Google sign-in set up, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAILS` set.
-- [ ] Cloudinary keys set. `ANTHROPIC_API_KEY` set, with a spending limit on the key.
-- [ ] `APP_URL` is the real address, with no slash at the end.
+- [ ] `AUTH_SECRET`, `ADMIN_EMAILS`, `ADMIN_PASSWORD` set.
+- [ ] Optional: Cloudinary keys set. `ANTHROPIC_API_KEY` set, with a spending limit on the key.
+- [ ] If `APP_URL` is set, it is the real address, with no slash at the end (Vercel needs none).
 - [ ] Deployed to Vercel. `https://<address>/api/health` shows `"ok": true` and `"database": "ok"`.
 
 ## B. Sign-in and access
 - [ ] Open the address signed out: you are sent to the sign-in page, not the app.
-- [ ] Sign in with an admin Google account: the start screen opens and shows "admin".
-- [ ] Sign in with a Google account that is NOT on the Staff list: refused.
-- [ ] Add a staff member on the Staff page. They can sign in. Turn them off: they are locked out within about 5 minutes.
+- [ ] Sign in with the admin email and `ADMIN_PASSWORD`: the start screen opens and shows "admin". Change the password from the account menu (top right).
+- [ ] A wrong password, and an email that is NOT on the Staff list, are refused.
+- [ ] Add a staff member on the Staff page. They can sign in with the temporary password and change it. Turn them off: they are locked out within about 5 minutes.
 - [ ] Staff sees only their own quotations. Admin sees all, with a "Created by" column.
 - [ ] Staff cannot open `/admin/users` or `/admin/settings` (sent back to the start screen).
 

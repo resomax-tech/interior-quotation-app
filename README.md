@@ -20,7 +20,7 @@ Open http://localhost:3000. Checks: `npm test`, `npm run lint`, `npx tsc --noEmi
 3. **Rooms** (`/quote/rooms`): printed size, door and windows per room, with a live layout preview.
 4. **Layout** (`/quote/place`): every room drawn to scale with numbered units, a legend, items that need confirmation on site, and 6 automatic checks per room. **Edit** lets you drag, nudge, rotate or remove units, put removed ones back, and reset to the automatic layout. Edits are saved with the quote and are dropped if the package or room size changes.
 5. **Quotation** (`/quote/print`): A4 sheet, Print / Save as PDF, WhatsApp summary.
-6. **Revisions** (`/quote/revisions`): issue what you send as Rev A, B, C... Each issue is frozen, the app writes a plain-language change log (package, price, extras, rooms, items added or removed, units moved), and any revision can be brought back as the working copy. The quotation shows the revision history.
+6. **Revisions** (`/quote/revisions`): issue what you send as Rev A, B, C... Each issue is frozen, the app writes a plain-language change log (package, price, extras, rooms, items added or removed, units moved), and any revision can be brought back as the working copy. The client does not see this history, or the revision letter beside the quotation number, unless you turn on "Show revision history to the client" (Revisions or Quotation page; off by default, set per quotation).
 7. **Internal** (`/quote/checks`): ready-to-send list, assumptions, check results. Not for the client.
 
 ## Code map

@@ -6,6 +6,10 @@ declare module "next-auth" {
   interface Session {
     user: { id: string; role: Role } & DefaultSession["user"];
   }
+  interface User {
+    /** the person's password version at sign-in */
+    pwv?: number;
+  }
 }
 
 declare module "@auth/core/jwt" {
@@ -13,5 +17,6 @@ declare module "@auth/core/jwt" {
     uid?: string;
     role?: Role;
     checkedAt?: number;
+    pwv?: number;
   }
 }

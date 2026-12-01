@@ -26,7 +26,7 @@ export function Sec({ id, children }: { id: string; children: ReactNode }) {
     <section
       id={secId(id)}
       data-sec={id}
-      className="scroll-mt-28 lg:scroll-mt-16"
+      className="scroll-mt-36 lg:scroll-mt-16"
     >
       {children}
     </section>
@@ -128,7 +128,7 @@ export function RoomTabs({
     </button>
   );
   return (
-    <div className="sticky top-[53px] z-10 mb-4 rounded-xl border border-[#e6e0d8] bg-white lg:top-0">
+    <div className="sticky top-[93px] z-10 mb-4 rounded-xl border border-[#e6e0d8] bg-white lg:top-0">
       <div
         ref={strip}
         role="tablist"

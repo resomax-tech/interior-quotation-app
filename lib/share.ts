@@ -25,7 +25,17 @@ export function waLink(phone: string, text: string): string | null {
   return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
 }
 
-/** File name for the PDF: company, client, date and quotation number, e.g. Itivas-Interiors_Mr-Rao_2026-11-18_ITV-2026-0001-RevA.pdf */
+/** The quotation number as the client sees it. The revision letter is added only when revisions are shown to them. */
+export function quoteNo(
+  q: Pick<Quote, "ref" | "rev" | "showHistory">,
+): string {
+  return q.showHistory && q.rev ? `${q.ref} (Rev ${q.rev})` : q.ref;
+}
+
+/**
+ * File name for the PDF: company, client, date and quotation number, e.g. Itivas-Interiors_Mr-Rao_2026-11-18_ITV-261118-K7M4.pdf,
+ * ending in -RevB when revisions are shown to the client.
+ */
 export function pdfName(q: Quote): string {
   const part = (s: string, fallback: string) =>
     s
@@ -39,7 +49,8 @@ export function pdfName(q: Quote): string {
       part(appDefaults.company.brand, "Quotation"),
       part(q.client.name, "Client"),
       q.date,
-      `${part(q.ref, "Quotation")}-Rev${part(q.rev, "A")}`,
+      part(q.ref, "Quotation") +
+        (q.showHistory ? `-Rev${part(q.rev, "A")}` : ""),
     ].join("_") + ".pdf"
   );
 }

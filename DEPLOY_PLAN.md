@@ -14,7 +14,7 @@ Goal: the Itivas team (staff and the admin) log in from any laptop or phone, mak
 
 | # | Decision | Answer |
 |---|---|---|
-| 1 | How staff log in | **Sign in with Google**, limited to an allowlist of staff emails kept by the admin. No passwords to store or reset. |
+| 1 | How staff log in | **Email and password** kept by the app, limited to the staff list the admin keeps. Passwords are stored only as hashes; the admin resets a forgotten one. (Changed on 2026-12-01 from Google sign-in, to need less outside setup.) |
 | 2 | Who can see what | **Admin sees every quote. Staff see only the quotes they created.** |
 | 3 | Client access | A **Share button** that sends the client a greeting message plus the PDF directly (see phase 6). |
 | 4 | AI budget | A **daily limit of plan reads per person**: a default set in an environment variable, with a custom limit per person that the admin can set. |
@@ -26,7 +26,7 @@ Assumption to confirm: the Internal sheet (cost figures) is shown to the admin o
 
 ## How each piece is used
 
-- **MongoDB Atlas**: collections `users`, `quotes`, `counters`, `aiUsage`. Region Mumbai (ap-south-1) to match the Vercel region (Mumbai, `bom1`).
+- **MongoDB Atlas**: collections `users`, `quotes`, `usage`, `aiLog`. Region Mumbai (ap-south-1) to match the Vercel region (Mumbai, `bom1`).
 - **Vercel**: runs the app and the API routes as serverless functions. Production and preview deployments, environment variables per environment.
 - **Cloudinary**: stores plan pictures. Browser uploads go straight to Cloudinary with a signature from our server (so they bypass Vercel's ~4.5 MB request limit). Pictures are stored as private/authenticated and shown through short-lived signed URLs.
 - **Auth.js**: login sessions. Every page and every `/api/*` route checks the session.
@@ -34,28 +34,28 @@ Assumption to confirm: the Internal sheet (cost figures) is shown to the admin o
 ## Phases
 
 ### Phase 1. Foundations (about 1 day)
-**Status: code done** (database helper, `/api/health`, `.env.example`, CI with a MongoDB test service, `vercel.json`). **Needs you:** create the Atlas cluster, Google OAuth app and Vercel project; steps are in SETUP.md.
+**Status: code done** (database helper, `/api/health`, `.env.example`, CI with a MongoDB test service, `vercel.json`). **Needs you:** create the Atlas cluster and the Vercel project; steps are in SETUP.md.
 
-- Create the Atlas cluster (free tier is enough to start; staging and production databases kept separate), a Cloudinary account, a Google OAuth app, and the Vercel project connected to the repository.
-- Environment variables: `MONGODB_URI`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ANTHROPIC_API_KEY`, `APP_URL`, `AI_DAILY_LIMIT`, `AI_MONTHLY_LIMIT`. Server-only values are never prefixed `NEXT_PUBLIC_`.
+- Create the Atlas cluster (free tier is enough to start; staging and production databases kept separate) and the Vercel project connected to the repository. A Cloudinary account is optional.
+- Environment variables: `MONGODB_URI`, `AUTH_SECRET`, `ADMIN_EMAILS`, `ADMIN_PASSWORD`. Optional: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `ANTHROPIC_API_KEY`, `APP_URL` (Vercel provides the address itself), `AI_DAILY_LIMIT`, `AI_MONTHLY_LIMIT`. Server-only values are never prefixed `NEXT_PUBLIC_`.
 - Atlas access: use the Vercel and Atlas integration with a strong database user. If that is not used, allow all addresses because Vercel's addresses change.
 - A cached MongoDB client (`lib/db.ts`) so serverless calls reuse one connection.
 - CI: typecheck, lint and `npm test` on every push.
 - Done when: a preview deployment opens and `/api/health` reports the database as reachable.
 
 ### Phase 2. Staff login (about 1 to 2 days)
-**Status: code done and tested without real Google accounts**: sign-in page, allowlist, `ADMIN_EMAILS` bootstrap, admin Staff page, request guard (`proxy.ts`), and a login check inside the PDF and plan-reading routes. A live server with missing settings stays closed. The Google round trip itself can only be tried once you add the Google keys.
+**Status: code done** (email and password since 2026-12-01): sign-in page, staff list, `ADMIN_EMAILS` with a first `ADMIN_PASSWORD`, admin Staff page with temporary passwords, a Password page, a pause after repeated wrong tries, request guard (`proxy.ts`), and a login check inside the PDF and plan-reading routes. A live server with missing settings stays closed.
 
-- Auth.js with the Google provider. Only emails present in `users` can sign in; the admin adds and removes staff and sets each person's role (`staff` or `admin`) and their custom daily AI limit.
-- Middleware sends logged-out visitors to `/login` for every page and every `/api/*` route.
-- Done when: a logged-out visit to `/quote/rooms` or `POST /api/read-plan` is refused, and a Google account not on the list cannot get in.
+- Auth.js with the Credentials provider. Only people in `users` with the right password can sign in; the admin adds and removes staff, sets temporary passwords, each person's role (`staff` or `admin`) and their custom daily AI limit.
+- The guard sends logged-out visitors to `/login` for every page and `/api/*` route, except the print page the PDF maker opens.
+- Done when: a logged-out visit to `/quote/rooms` or `POST /api/read-plan` is refused, and a wrong password or an unlisted email cannot get in.
 
 ### Phase 3. Saving quotes centrally (about 3 to 4 days) — code done, tested with a throwaway MongoDB
 `quotes` document:
 
 ```
 {
-  _id, ref: "ITV-2026-0001",   // unique index, from the counters collection ($inc)
+  _id, ref: "ITV-261201-K7M4", // unique index; date and random characters, no running count (lib/ref.ts)
   ownerId, clientName, project, phone,
   status: "draft" | "issued" | "accepted" | "lost",
   rev, total,
@@ -86,7 +86,7 @@ Indexes: `ref` (unique), `updatedAt`, and `clientName` for search.
 
 `/api/pdf` (Chrome on Vercel):
 - Use `@sparticuz/chromium` with `puppeteer-core` when running on Vercel (`process.env.VERCEL`), and the locally installed Chrome in development as now. List both in `serverExternalPackages` in `next.config.ts`. Set a larger memory size and `maxDuration` (about 60 s) for this route.
-- Login required. Build the page address from the `APP_URL` setting, never from the request's own host header (a forged header could point the server's browser at another site).
+- Login required. Build the page address from the `APP_URL` setting (or, on Vercel, the project's own address that Vercel provides), never from the request's own host header (a forged header could point the server's browser at another site).
 - Load the quote from the database by id instead of trusting the browser's copy, and replace the plan with a signed Cloudinary URL before injecting it into the page, so the print page needs no change.
 - Vercel's Deployment Protection can block the function fetching its own page on preview deployments; production on the real domain is fine, or use the protection-bypass token for previews.
 - Each request runs on its own instance, so the "two PDFs at once" limit becomes a per-user rate limit.

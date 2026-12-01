@@ -11,6 +11,7 @@ import {
 } from "@/lib/revisions";
 import { useQuote } from "@/lib/store";
 import QuoteShell, { Card, Field } from "./QuoteShell";
+import HistorySwitch from "./HistorySwitch";
 
 export default function RevisionsStep() {
   return (
@@ -54,10 +55,18 @@ function Inner() {
             <input
               className="field"
               value={note}
-              placeholder="e.g. Sent to client on WhatsApp"
+              placeholder="e.g. Kitchen finish changed"
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
+          <div className="mt-2">
+            <HistorySwitch />
+          </div>
+          <p className="text-xs text-grey">
+            {q.showHistory
+              ? "The client sees the revision letter, the notes and the list of changes. Do not write anything private."
+              : "Only your team sees the revision letter, the notes and the list of changes."}
+          </p>
         </div>
         <button
           className="btn btn-primary mt-3"

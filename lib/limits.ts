@@ -39,6 +39,11 @@ export async function releaseSlot(key: string) {
   ).updateOne({ _id: key, count: { $gt: 0 } }, { $inc: { count: -1 } });
 }
 
+/** Sets a counter back to nothing. */
+export async function clearSlot(key: string) {
+  await (await slots()).deleteOne({ _id: key });
+}
+
 export async function usedSlots(key: string): Promise<number> {
   return (await (await slots()).findOne({ _id: key }))?.count ?? 0;
 }

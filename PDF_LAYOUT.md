@@ -39,6 +39,7 @@ The PDF must look clean and organised for the client. Check every PDF change aga
 **Trust**
 20. The PDF matches the screen.
 21. The same quote always gives the same PDF.
+22. Nothing internal reaches the client: no running counts, cost figures, record owner or staff notes unless someone switches them on.
 
 ## Sizing rules per element
 | Element | Rule |
@@ -81,7 +82,7 @@ Download the PDF for a quote with many rooms (for example the Sahith quote), ren
 - No floor-plan picture: when page 1 is mostly empty and the first room does not fit at its smallest, the fitter tries a compact form (40 mm picture, 16 mm extra pictures) so the room starts on page 1.
 - Terms, signature and company address are one block that stays together; terms of more than 12 lines print in two columns, so the signature is never alone on a page.
 - Tested on other plans with `scripts` harness (scratch): 1 BHK without a plan image, 2 BHK, 11 rooms, single room, six rooms of one type, plan image with no room boxes. Known weak spot: a plan image without room boxes leaves page 1 about 50% full.
-- Revision history on page 1: once a revision has been issued, page 1 shows a "Revision history" table. The fitter sizes the whole-plan picture from what is really above it (75 to 125 mm tall, with an 8 mm safety margin) so the unit list stays on page 1; if even the smallest plan leaves no room, the list starts page 2. Revision dates print as dd-mm-yyyy.
+- Revision history on page 1: hidden from the client unless the quotation's "Show revision history to the client" switch is on (`showHistory`). When it is off, the revision letter is also left off the quotation number, the page footer, the file name and the WhatsApp summary. When it is on and a revision has been issued, page 1 shows a "Revision history" table. The fitter sizes the whole-plan picture from what is really above it (75 to 125 mm tall, with an 8 mm safety margin) so the unit list stays on page 1; if even the smallest plan leaves no room, the list starts page 2. Revision dates print as dd-mm-yyyy.
 - Result on the Sahith quote: pages 2 to 8 fill 90% each (page limit about 94%), 11 pages.
 
 ## Fitting strategies (tried in this order, in `lib/pdfLayout.ts`)

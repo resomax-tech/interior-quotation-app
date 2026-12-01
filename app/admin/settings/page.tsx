@@ -16,7 +16,7 @@ export default async function SettingsPage() {
   if (!user || user.role !== "admin") redirect("/");
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
-      <div className="mb-6 flex items-start justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <Logo className="h-12 w-auto" />
         <UserBadge />
       </div>

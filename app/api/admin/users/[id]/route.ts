@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { dbConfigured } from "@/lib/db";
+import { passwordProblem } from "@/lib/password-rules";
 import { requireUser } from "@/lib/session";
-import { removeUser, updateUser, wouldLeaveNoAdmin } from "@/lib/users";
+import {
+  removeUser,
+  setPassword,
+  updateUser,
+  wouldLeaveNoAdmin,
+} from "@/lib/users";
 
 export const runtime = "nodejs";
 
@@ -11,6 +17,11 @@ const Patch = z.object({
   role: z.enum(["admin", "staff"]).optional(),
   active: z.boolean().optional(),
   aiDailyLimit: z.number().int().min(0).max(10000).nullable().optional(),
+  /** a new temporary password */
+  password: z
+    .string()
+    .refine((p) => !passwordProblem(p))
+    .optional(),
 });
 
 const noDb = () =>
@@ -38,8 +49,17 @@ export async function PATCH(
       { message: "That change is not valid." },
       { status: 400 },
     );
-  if (await wouldLeaveNoAdmin(id, parsed.data)) return lastAdmin();
-  const user = await updateUser(id, parsed.data);
+  const { password, ...changes } = parsed.data;
+  const hasChanges = Object.keys(changes).length > 0;
+  if (!hasChanges && password === undefined)
+    return NextResponse.json(
+      { message: "There is nothing to change." },
+      { status: 400 },
+    );
+  if (await wouldLeaveNoAdmin(id, changes)) return lastAdmin();
+  let user = hasChanges ? await updateUser(id, changes) : null;
+  if (password !== undefined && (user || !hasChanges))
+    user = await setPassword(id, password);
   return user
     ? NextResponse.json({ user })
     : NextResponse.json({ message: "Person not found." }, { status: 404 });

@@ -15,7 +15,7 @@ export default async function StaffPage() {
   if (!user || user.role !== "admin") redirect("/");
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
-      <div className="mb-6 flex items-start justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <Logo className="h-12 w-auto" />
         <UserBadge />
       </div>
@@ -24,8 +24,8 @@ export default async function StaffPage() {
       </Link>
       <h1 className="mb-1 mt-2 text-3xl font-semibold text-navy">Staff</h1>
       <p className="mb-5 text-grey">
-        Only people on this list can sign in with their Google account. Admins
-        see every quotation; staff see only their own.
+        Only people on this list can sign in, with their email and password.
+        Admins see every quotation; staff see only their own.
       </p>
       <UsersAdmin defaultLimit={defaultAiDailyLimit()} />
     </main>

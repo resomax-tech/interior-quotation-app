@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import ./scripts/register-ts.mjs --test scripts/placement.test.ts scripts/users.test.ts scripts/quotes.test.ts scripts/cloudinary.test.ts scripts/limits.test.ts scripts/share.test.ts scripts/settings.test.ts scripts/claudecode.test.ts scripts/calc.test.ts scripts/pdfLayout.test.ts"
+    "test": "node --import ./scripts/register-ts.mjs --test scripts/placement.test.ts scripts/users.test.ts scripts/quotes.test.ts scripts/cloudinary.test.ts scripts/limits.test.ts scripts/share.test.ts scripts/settings.test.ts scripts/claudecode.test.ts scripts/calc.test.ts scripts/pdfLayout.test.ts scripts/password.test.ts scripts/ref.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.9.0",

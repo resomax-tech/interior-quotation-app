@@ -6,7 +6,11 @@ import {
 import { auth } from "@/auth";
 import { authConfigured, localOpenMode } from "@/lib/auth-config";
 
-/** Everyone must be signed in, except for the login page, the sign-in handler, the health check and static files. */
+/**
+ * Everyone must be signed in, except for the login page, the sign-in handler, the health check, static files, and
+ * the print page: the PDF maker opens it without a sign-in. It only shows the quotation handed to it in that
+ * browser, and reads nothing from the server.
+ */
 const guarded = auth((req) => {
   const { pathname } = req.nextUrl;
   if (req.auth?.user) {
@@ -42,6 +46,7 @@ export function proxy(req: NextRequest, evt: NextFetchEvent) {
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });
   }
+  if (req.nextUrl.pathname === "/quote/print") return NextResponse.next();
   return (
     guarded as unknown as (
       r: NextRequest,

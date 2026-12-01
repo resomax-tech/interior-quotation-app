@@ -1,5 +1,5 @@
 // Saving quotes on the server, against a real MongoDB. Skipped unless TEST_MONGODB_URI points at a throwaway database server.
-import { after, before, describe, test } from "node:test";
+import { after, before, describe, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { closeDb, getDb } from "../lib/db";
 import {
@@ -42,12 +42,12 @@ describe(
       await closeDb();
     });
 
-    test("the server gives each quote the next number and ignores the one the browser made up", async () => {
-      const year = new Date().getFullYear();
+    test("the server gives each quote its own number and ignores the one the browser made up", async () => {
       const a = await createQuote(ravi, quote("First", { ref: "MY-OWN-REF" }));
       const b = await createQuote(ravi, quote("Second"));
-      assert.equal(a?.ref, `ITV-${year}-0001`);
-      assert.equal(b?.ref, `ITV-${year}-0002`);
+      assert.match(a!.ref, /^ITV-\d{6}-[2-9B-Z]{4}$/);
+      assert.match(b!.ref, /^ITV-\d{6}-[2-9B-Z]{4}$/);
+      assert.notEqual(a!.ref, b!.ref);
       const opened = await getQuote(ravi, a!.id);
       assert.equal(opened?.quote.ref, a!.ref);
       assert.equal(opened?.quote.cloudId, a!.id);
@@ -62,6 +62,22 @@ describe(
       );
       const refs = new Set(all.map((s) => s!.ref));
       assert.equal(refs.size, 12);
+    });
+
+    test("a number that is already taken is replaced by another", async () => {
+      // the random part comes out the same twice, then differs
+      let calls = 0;
+      const m = mock.method(crypto, "getRandomValues", (a: Uint8Array) =>
+        a.fill(++calls < 3 ? 0 : 1),
+      );
+      try {
+        const a = (await createQuote(ravi, quote("Clash one")))!;
+        const b = (await createQuote(ravi, quote("Clash two")))!;
+        assert.ok(a.ref.endsWith("-2222"));
+        assert.ok(b.ref.endsWith("-3333"));
+      } finally {
+        m.mock.restore();
+      }
     });
 
     test("things that are not quotes, and quotes that are far too big, are refused", async () => {

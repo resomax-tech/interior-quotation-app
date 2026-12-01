@@ -31,12 +31,13 @@ export default function QuoteShell({
   return (
     <div className="min-h-screen">
       <header className="no-print sticky top-0 z-20 border-b border-[#e6e0d8] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2">
+        {/* below the lg width the steps take a second row; RoomTabs sticks just under it */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 lg:flex-nowrap">
           <Link href="/" className="shrink-0">
             <Logo className="h-8 w-auto shrink-0" />
           </Link>
           <nav
-            className="flex min-w-0 flex-1 gap-1 overflow-x-auto"
+            className="no-scrollbar order-last flex w-full min-w-0 gap-1 overflow-x-auto lg:order-none lg:w-auto lg:flex-1"
             aria-label="Quote steps"
           >
             {TABS.map((t) => (
@@ -50,17 +51,17 @@ export default function QuoteShell({
               </Link>
             ))}
           </nav>
-          <Calculator />
-          <SaveBadge />
-          {q && (
-            <div className="hidden shrink-0 text-right text-xs leading-tight text-grey sm:block">
-              {tierById(q.tier).name}
-              <div className="text-sm font-semibold text-navy">
-                {inr(total)}
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <Calculator />
+            <SaveBadge />
+            {q && (
+              <div className="hidden shrink-0 text-right text-xs leading-tight text-grey sm:block">
+                {tierById(q.tier).name}
+                <div className="text-sm font-semibold text-navy">
+                  {inr(total)}
+                </div>
               </div>
-            </div>
-          )}
-          <div className="hidden shrink-0 md:block">
+            )}
             <UserBadge />
           </div>
         </div>

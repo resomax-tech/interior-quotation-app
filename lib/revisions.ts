@@ -23,7 +23,7 @@ export function nextRev(rev: string): string {
 
 export function snapshot(q: Quote): Snap {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { revisions, shares, plan, cloudId, version, ...rest } = q;
+  const { revisions, showHistory, shares, plan, cloudId, version, ...rest } = q;
   return JSON.parse(JSON.stringify(rest)) as Snap;
 }
 
@@ -48,6 +48,7 @@ export function restoreRevision(q: Quote, rev: string): Quote {
     ...JSON.parse(JSON.stringify(r.snapshot)),
     plan: q.plan,
     revisions: q.revisions,
+    showHistory: q.showHistory,
     shares: q.shares,
     rev: q.rev,
     ref: q.ref,

@@ -1,11 +1,8 @@
-/** True when Google sign-in and the staff list are fully set up through environment variables. */
+import { PASSWORD_MIN } from "./password-rules";
+
+/** True when sign-in and the staff list are set up: a session secret, and a database to keep the staff in. */
 export const authConfigured = () =>
-  !!(
-    process.env.AUTH_SECRET &&
-    process.env.AUTH_GOOGLE_ID &&
-    process.env.AUTH_GOOGLE_SECRET &&
-    process.env.MONGODB_URI
-  );
+  !!(process.env.AUTH_SECRET && process.env.MONGODB_URI);
 
 /**
  * With no login set up, the app runs open on a developer's machine, and refuses to run anywhere else
@@ -22,6 +19,21 @@ export const adminEmails = () =>
     .split(/[,\s;]+/)
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
+
+/**
+ * ADMIN_PASSWORD: the first password for the emails in ADMIN_EMAILS. It works only until that person has a
+ * password of their own. A short one is ignored, because it opens an admin account.
+ */
+export const adminPassword = () => {
+  const p = process.env.ADMIN_PASSWORD ?? "";
+  if (p && p.length < PASSWORD_MIN) {
+    console.warn(
+      `ADMIN_PASSWORD is shorter than ${PASSWORD_MIN} characters, so it is ignored.`,
+    );
+    return "";
+  }
+  return p;
+};
 
 /** Plan reads allowed per person per day unless the admin gives that person their own limit. */
 export const defaultAiDailyLimit = () => {

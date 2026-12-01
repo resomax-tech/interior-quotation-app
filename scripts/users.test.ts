@@ -6,11 +6,14 @@ import {
   activeAdminCount,
   addUser,
   findAllowedUser,
+  getUserByEmail,
   listUsers,
   removeUser,
+  setPassword,
   updateUser,
   wouldLeaveNoAdmin,
 } from "../lib/users";
+import { checkLogin, TRIES } from "../lib/login";
 
 const URI = process.env.TEST_MONGODB_URI;
 
@@ -104,6 +107,106 @@ describe(
         (x) => x.email === "ravi@example.com",
       )!;
       assert.equal(await wouldLeaveNoAdmin(ravi.id, { active: false }), false);
+    });
+
+    test("a person signs in only with their own password, and a new one replaces it", async () => {
+      await addUser({
+        email: "meena@example.com",
+        name: "Meena",
+        role: "staff",
+        password: "first temporary one",
+      });
+      const ok = await checkLogin("Meena@Example.com", "first temporary one", "a1");
+      assert.equal(ok.ok, true);
+      assert.deepEqual(await checkLogin("meena@example.com", "wrong one here", "a1"), {
+        ok: false,
+        reason: "wrong",
+      });
+      const meena = (await listUsers()).find(
+        (x) => x.email === "meena@example.com",
+      )!;
+      assert.equal(meena.hasPassword, true);
+      assert.ok(!("passwordHash" in meena));
+      await setPassword(meena.id, "second password here");
+      assert.equal(
+        (await getUserByEmail("meena@example.com"))?.passwordVersion,
+        2,
+      );
+      assert.equal(
+        (await checkLogin("meena@example.com", "first temporary one", "a1")).ok,
+        false,
+      );
+      assert.equal(
+        (await checkLogin("meena@example.com", "second password here", "a1")).ok,
+        true,
+      );
+      await updateUser(meena.id, { active: false });
+      assert.equal(
+        (await checkLogin("meena@example.com", "second password here", "a1")).ok,
+        false,
+      );
+    });
+
+    test("ADMIN_PASSWORD opens only a listed admin who has no password yet", async () => {
+      process.env.ADMIN_PASSWORD = "the first admin password";
+      // a stranger cannot use it, and is not added
+      assert.equal(
+        (await checkLogin("x@example.com", "the first admin password", "b1")).ok,
+        false,
+      );
+      assert.equal(await getUserByEmail("x@example.com"), null);
+      // a wrong password adds nobody either
+      assert.equal(
+        (await checkLogin("new@example.com", "not the password", "b1")).ok,
+        false,
+      );
+      const boss = await checkLogin(
+        "boss@example.com",
+        "the first admin password",
+        "b1",
+      );
+      assert.equal(boss.ok, true);
+      const id = (await getUserByEmail("boss@example.com"))!._id.toString();
+      await setPassword(id, "my own long password");
+      assert.equal(
+        (await checkLogin("boss@example.com", "the first admin password", "b1"))
+          .ok,
+        false,
+      );
+      delete process.env.ADMIN_PASSWORD;
+    });
+
+    test("too many wrong tries pause sign-in, even for the right password", async () => {
+      await addUser({
+        email: "lock@example.com",
+        name: "Lock",
+        role: "staff",
+        password: "the right password",
+      });
+      const now = Date.UTC(2026, 0, 1);
+      for (let i = 0; i < TRIES.pair; i++)
+        await checkLogin("lock@example.com", "guess number " + i, "c1", now);
+      assert.deepEqual(
+        await checkLogin("lock@example.com", "the right password", "c1", now),
+        { ok: false, reason: "locked" },
+      );
+      // someone at another address is not paused, and the pause ends with the 15 minutes
+      assert.equal(
+        (await checkLogin("lock@example.com", "the right password", "c2", now))
+          .ok,
+        true,
+      );
+      assert.equal(
+        (
+          await checkLogin(
+            "lock@example.com",
+            "the right password",
+            "c1",
+            now + 15 * 60 * 1000,
+          )
+        ).ok,
+        true,
+      );
     });
 
     test("a removed person is gone", async () => {

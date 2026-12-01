@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { dbConfigured } from "@/lib/db";
+import { PASSWORD_MIN, passwordProblem } from "@/lib/password-rules";
 import { requireUser } from "@/lib/session";
 import { addUser, listUsers } from "@/lib/users";
 
@@ -28,6 +29,7 @@ const Add = z.object({
   name: z.string().trim().max(80).default(""),
   role: z.enum(["admin", "staff"]).default("staff"),
   aiDailyLimit: z.number().int().min(0).max(10000).nullable().optional(),
+  password: z.string().refine((p) => !passwordProblem(p)),
 });
 
 export async function POST(req: Request) {
@@ -37,7 +39,11 @@ export async function POST(req: Request) {
   const parsed = Add.safeParse(await req.json().catch(() => null));
   if (!parsed.success)
     return NextResponse.json(
-      { message: "Please give a valid email address." },
+      {
+        message: parsed.error.issues.some((i) => i.path[0] === "password")
+          ? `Please give a temporary password of at least ${PASSWORD_MIN} characters, not just a few repeated.`
+          : "Please give a valid email address.",
+      },
       { status: 400 },
     );
   try {

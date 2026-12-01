@@ -14,12 +14,13 @@ import { legend, planQuote } from "@/lib/placement";
 import { planPdfLayout, planWidthMm } from "@/lib/pdfLayout";
 import { appDefaults, termGroups } from "@/lib/samples";
 import { computeTotals, inr, rupeesInWords } from "@/lib/pricing";
-import { pdfName } from "@/lib/share";
+import { pdfName, quoteNo } from "@/lib/share";
 import { pendingChanges } from "@/lib/revisions";
 import { useQuote } from "@/lib/store";
 import type { Quote, RoomType } from "@/lib/types";
 import QuoteShell from "./QuoteShell";
 import SharePanel from "./SharePanel";
+import HistorySwitch from "./HistorySwitch";
 import PlanOverview from "./PlanOverview";
 import RoomPlan from "./RoomPlan";
 import Logo from "./Logo";
@@ -39,7 +40,7 @@ export function whatsappText(q: Quote) {
   const tier = tierById(q.tier);
   return [
     `*${appDefaults.company.signoff}*`,
-    `Quotation ${q.ref} (Rev ${q.rev})`,
+    `Quotation ${quoteNo(q)}`,
     q.client.name && `Client: ${q.client.name}`,
     q.client.project && `Project: ${q.client.project}`,
     `Package: ${tier.name} (${q.client.flat})`,
@@ -162,6 +163,12 @@ function Inner() {
         <Link href="/quote/checks" className="btn btn-ghost">
           Internal sheet
         </Link>
+        {/* only worth asking once something has been issued */}
+        {(q.revisions?.length ?? 0) > 0 && (
+          <div className="basis-full">
+            <HistorySwitch />
+          </div>
+        )}
       </div>
 
       {preview && (
@@ -209,7 +216,7 @@ function Inner() {
         </header>
 
         <section className="avoid-break mb-3 grid grid-cols-2 gap-x-6 gap-y-1.5 border-b border-[#e6e0d8] pb-3 text-[13px]">
-          <Meta k="Quotation no." v={`${q.ref} (Rev ${q.rev})`} />
+          <Meta k="Quotation no." v={quoteNo(q)} />
           <Meta k="Date" v={niceDate(q.date)} />
           <Meta k="Client" v={q.client.name || "-"} />
           <Meta k="Phone" v={q.client.phone || "-"} />
@@ -223,7 +230,7 @@ function Inner() {
           <b>{inr(t.total)}</b> including GST {q.gstPct}%
         </p>
 
-        {(q.revisions?.length ?? 0) > 0 && (
+        {q.showHistory && (q.revisions?.length ?? 0) > 0 && (
           <section className="avoid-break mb-5 text-[11px]">
             <h2 className="mb-1 text-sm uppercase">Revision history</h2>
             <table className="q-table">

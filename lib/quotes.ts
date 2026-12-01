@@ -2,6 +2,7 @@ import { ObjectId, type Filter } from "mongodb";
 import { z } from "zod";
 import { getDb } from "./db";
 import { computeTotals } from "./pricing";
+import { newRef } from "./ref";
 import type { Quote } from "./types";
 
 /** Who is asking. Staff only ever touch quotes they created; an admin touches all. */
@@ -139,18 +140,8 @@ const scope = (v: Viewer): Filter<QuoteDoc> =>
 
 const oid = (id: string) => (ObjectId.isValid(id) ? new ObjectId(id) : null);
 
-/** The next quote number for this year, ITV-2026-0001, from a counter in the database so two people never get the same one. */
-async function nextRef(year = new Date().getFullYear()): Promise<string> {
-  const counters = (await getDb()).collection<{ _id: string; seq: number }>(
-    "counters",
-  );
-  const r = await counters.findOneAndUpdate(
-    { _id: `quote-${year}` },
-    { $inc: { seq: 1 } },
-    { upsert: true, returnDocument: "after" },
-  );
-  return `ITV-${year}-${String(r?.seq ?? 1).padStart(4, "0")}`;
-}
+/** the database's answer when a value that must be unique is already there */
+const isDuplicate = (e: unknown) => (e as { code?: number }).code === 11000;
 
 const summary = (q: Omit<Quote, "cloudId" | "version">) => ({
   clientName: q.client.name,
@@ -170,7 +161,7 @@ export interface Saved {
   updatedAt: string;
 }
 
-/** Saves a new quote under the next quote number. Returns null if the quote is not valid. */
+/** Saves a new quote under a new quote number that no other quote has. Returns null if the quote is not valid. */
 export async function createQuote(
   v: Viewer,
   raw: unknown,
@@ -179,27 +170,35 @@ export async function createQuote(
 ): Promise<Saved | null> {
   const q = cleanQuote(raw);
   if (!q) return null;
-  const ref = await nextRef();
+  const c = await col();
   const now = new Date();
-  const doc: Omit<QuoteDoc, "_id"> = {
-    ref,
-    ownerId: v.id,
-    ownerName: v.name,
-    status,
-    ...(device ? { savedBy: device } : {}),
-    data: { ...q, ref },
-    version: 1,
-    createdAt: now,
-    updatedAt: now,
-    ...summary(q),
-  };
-  const r = await (await col()).insertOne(doc as QuoteDoc);
-  return {
-    id: r.insertedId.toString(),
-    ref,
-    version: 1,
-    updatedAt: now.toISOString(),
-  };
+  for (let attempt = 1; ; attempt++) {
+    const ref = newRef(now);
+    const doc: Omit<QuoteDoc, "_id"> = {
+      ref,
+      ownerId: v.id,
+      ownerName: v.name,
+      status,
+      ...(device ? { savedBy: device } : {}),
+      data: { ...q, ref },
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+      ...summary(q),
+    };
+    try {
+      const r = await c.insertOne(doc as QuoteDoc);
+      return {
+        id: r.insertedId.toString(),
+        ref,
+        version: 1,
+        updatedAt: now.toISOString(),
+      };
+    } catch (e) {
+      // the unique index refused a number that is already in use: try another
+      if (!isDuplicate(e) || attempt >= 5) throw e;
+    }
+  }
 }
 
 export async function listQuotes(v: Viewer): Promise<QuoteRow[]> {
@@ -341,6 +340,7 @@ export async function duplicateQuote(
     rev: "A",
     date: new Date().toISOString().slice(0, 10),
     revisions: undefined,
+    showHistory: undefined,
     client: {
       ...rest.client,
       name: rest.client.name ? `${rest.client.name} (copy)` : "",

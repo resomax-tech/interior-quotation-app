@@ -1,5 +1,6 @@
 import { tierById } from "./catalog";
 import { defaultCompany } from "./company";
+import { newRef } from "./ref";
 import type { Quote, Room, RoomType } from "./types";
 
 /**
@@ -84,9 +85,8 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
 
 export function blankQuote(): Quote {
   const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
   return {
-    ref: `ITV-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${uid().slice(0, 3).toUpperCase()}`,
+    ref: newRef(d),
     rev: "A",
     date: d.toISOString().slice(0, 10),
     client: {

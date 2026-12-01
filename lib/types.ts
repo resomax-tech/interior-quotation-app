@@ -84,6 +84,8 @@ export interface Quote {
   manual?: Record<string, ManualLayout>;
   /** issued revisions, oldest first; `rev` above is the working copy */
   revisions?: Revision[];
+  /** show the client the revisions (letter, notes and changes) on the quotation, PDF and messages; hidden unless true */
+  showHistory?: boolean;
   /** every time the quotation was sent to the client: who, when, and how */
   shares?: Share[];
   /** set once the quote is saved on the server: its id there, and the version this copy was based on */
@@ -94,7 +96,7 @@ export interface Quote {
 /** A quote as it was when issued (no plan image or history, to keep storage small). */
 export type Snap = Omit<
   Quote,
-  "revisions" | "shares" | "plan" | "cloudId" | "version"
+  "revisions" | "showHistory" | "shares" | "plan" | "cloudId" | "version"
 >;
 
 export interface Share {

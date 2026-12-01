@@ -1,6 +1,7 @@
 import { ObjectId } from "mongodb";
 import { adminEmails } from "./auth-config";
 import { getDb } from "./db";
+import { hashPassword } from "./password";
 
 export type Role = "admin" | "staff";
 
@@ -14,6 +15,10 @@ export interface AppUser {
   aiDailyLimit?: number;
   createdAt: Date;
   lastLoginAt?: Date;
+  /** salted scrypt hash (lib/password.ts); missing until a password is given, and then the person cannot sign in */
+  passwordHash?: string;
+  /** goes up with every new password, which ends the sessions started with the old one */
+  passwordVersion?: number;
 }
 
 /** What is sent to the browser: the id as text, dates as text. */
@@ -25,6 +30,8 @@ export interface PublicUser {
   active: boolean;
   aiDailyLimit: number | null;
   lastLoginAt: string | null;
+  /** whether a password has been set; the password and its hash never leave the server */
+  hasPassword: boolean;
 }
 
 export const toPublic = (u: AppUser): PublicUser => ({
@@ -35,6 +42,7 @@ export const toPublic = (u: AppUser): PublicUser => ({
   active: u.active,
   aiDailyLimit: u.aiDailyLimit ?? null,
   lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
+  hasPassword: !!u.passwordHash,
 });
 
 let indexed = false;
@@ -50,13 +58,13 @@ async function users() {
 const norm = (email: string) => email.trim().toLowerCase();
 
 /**
- * The person allowed to sign in with this email, or null. Emails in ADMIN_EMAILS are added as admins
+ * The person allowed in with this email, or null. Emails in ADMIN_EMAILS are added as admins
  * the first time they appear, so the very first admin needs no manual database work.
+ * This does not check a password: sign-in does that in lib/login.ts.
  */
 export async function findAllowedUser(
   email: string,
   name?: string,
-  markLogin = false,
 ): Promise<AppUser | null> {
   const e = norm(email);
   const col = await users();
@@ -78,17 +86,49 @@ export async function findAllowedUser(
     u = await col.findOne({ email: e });
   }
   if (!u || !u.active) return null;
-  if (markLogin)
-    await col.updateOne(
-      { _id: u._id },
-      {
-        $set: {
-          lastLoginAt: new Date(),
-          ...(name && u.name === u.email ? { name } : {}),
-        },
-      },
-    );
   return u;
+}
+
+/** The record for this email, whether or not the person may sign in. */
+export async function getUserByEmail(email: string): Promise<AppUser | null> {
+  return (await users()).findOne({ email: norm(email) });
+}
+
+/** Saves a person's first password. Null if they already had one, so a first password can never replace it. */
+export async function setFirstPassword(
+  email: string,
+  passwordHash: string,
+): Promise<AppUser | null> {
+  const col = await users();
+  const r = await col.updateOne(
+    { email: norm(email), passwordHash: { $exists: false } },
+    { $set: { passwordHash, passwordVersion: 1 } },
+  );
+  return r.modifiedCount === 1 ? col.findOne({ email: norm(email) }) : null;
+}
+
+/** Gives a person a new password. Their other sessions end within a few minutes. */
+export async function setPassword(
+  id: string,
+  password: string,
+): Promise<PublicUser | null> {
+  if (!ObjectId.isValid(id)) return null;
+  const col = await users();
+  const r = await col.findOneAndUpdate(
+    { _id: new ObjectId(id) },
+    {
+      $set: { passwordHash: await hashPassword(password) },
+      $inc: { passwordVersion: 1 },
+    },
+    { returnDocument: "after" },
+  );
+  return r ? toPublic(r) : null;
+}
+
+export async function markLogin(id: ObjectId) {
+  await (
+    await users()
+  ).updateOne({ _id: id }, { $set: { lastLoginAt: new Date() } });
 }
 
 export async function listUsers(): Promise<PublicUser[]> {
@@ -102,6 +142,8 @@ export async function addUser(input: {
   name: string;
   role: Role;
   aiDailyLimit?: number | null;
+  /** their first password; without one they cannot sign in until the admin sets it */
+  password?: string;
 }): Promise<PublicUser> {
   const col = await users();
   const doc: Omit<AppUser, "_id"> = {
@@ -111,6 +153,12 @@ export async function addUser(input: {
     active: true,
     createdAt: new Date(),
     ...(input.aiDailyLimit != null ? { aiDailyLimit: input.aiDailyLimit } : {}),
+    ...(input.password
+      ? {
+          passwordHash: await hashPassword(input.password),
+          passwordVersion: 1,
+        }
+      : {}),
   };
   const r = await col.insertOne(doc as AppUser);
   return toPublic({ ...doc, _id: r.insertedId });

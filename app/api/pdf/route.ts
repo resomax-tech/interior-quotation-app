@@ -7,6 +7,7 @@ import { dayKey, takeSlot } from "@/lib/limits";
 import { requireUser } from "@/lib/session";
 import { fitPages } from "@/lib/pdfFit";
 import { PAGE_MM } from "@/lib/pdfLayout";
+import { quoteNo } from "@/lib/share";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -68,9 +69,13 @@ export async function POST(req: Request) {
   if (!quote || typeof quote !== "object")
     return fail(400, "Send JSON with a quote.");
 
-  // The page to print is always on this app's own address from APP_URL, never one taken from the request's headers.
+  // The page to print is always on this app's own address: APP_URL, or on Vercel the project's main address,
+  // which Vercel provides. It is never taken from the request's headers.
   const onVercel = !!process.env.VERCEL;
-  const configured = process.env.APP_URL?.replace(/\/+$/, "");
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const configured = (
+    process.env.APP_URL || (vercelHost ? `https://${vercelHost}` : "")
+  ).replace(/\/+$/, "");
   if (!configured && (onVercel || process.env.NODE_ENV === "production"))
     return fail(503, "APP_URL is not set on this server.");
   const origin = configured || new URL(req.url).origin;
@@ -185,8 +190,8 @@ function footer(quote: unknown, companyJson: string) {
   try {
     brand = (JSON.parse(companyJson || "{}") as { brand?: string }).brand ?? "";
   } catch {}
-  const q = quote as { ref?: string; rev?: string };
-  const left = [q.ref && `${q.ref}${q.rev ? ` (Rev ${q.rev})` : ""}`, brand]
+  const q = quote as { ref?: string; rev?: string; showHistory?: boolean };
+  const left = [q.ref && quoteNo({ ...q, ref: q.ref, rev: q.rev ?? "" }), brand]
     .filter(Boolean)
     .map(esc)
     .join(" · ");
